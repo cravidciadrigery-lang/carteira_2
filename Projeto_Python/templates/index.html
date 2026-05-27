@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Início{% endblock %}
+{% block content %}
+
+<div style="max-width: 800px; margin: 0 auto; text-align: center;">
+    <div class="card" style="margin-bottom: 30px;">
+        <h1 style="font-size: 48px; margin-bottom: 20px;">🎓 Carteira Escolar EPC</h1>
+        <p style="font-size: 20px; margin-bottom: 30px;">
+            A forma mais inteligente de gerir o teu saldo na cantina.<br>
+            Transfere dinheiro, vê os teus gastos e poupa mais!
+        </p>
+    </div>
+
+    <div style="display: flex; gap: 20px; justify-content: center; flex-wrap: wrap;">
+        <a href="{{ url_for('aluno_dashboard') }}">
+            <button class="btn" style="font-size: 18px; padding: 15px 40px;">📱 Sou Aluno</button>
+        </a>
+        <a href="{{ url_for('admin_dashboard') }}">
+            <button class="btn btn-admin" style="font-size: 18px; padding: 15px 40px;">🍽️ Cantina</button>
+        </a>
+        <a href="{{ url_for('definicoes') }}">
+            <button class="btn" style="background: #555; font-size: 18px; padding: 15px 40px;">⚙️ Definições</button>
+        </a>
+    </div>
+
+    <div style="margin-top: 60px; display: flex; gap: 30px; justify-content: center; flex-wrap: wrap;">
+        <div class="secao" style="width: 200px; text-align: center;">
+            <div style="font-size: 48px;">💰</div>
+            <h3>Saldo em tempo real</h3>
+            <p>Consulta o teu saldo a qualquer momento</p>
+        </div>
+        <div class="secao" style="width: 200px; text-align: center;">
+            <div style="font-size: 48px;">📊</div>
+            <h3>Gráficos de gastos</h3>
+            <p>Visualiza onde gastas mais</p>
+        </div>
+        <div class="secao" style="width: 200px; text-align: center;">
+            <div style="font-size: 48px;">🏆</div>
+            <h3>Ranking e conquistas</h3>
+            <p>Competição saudável entre colegas</p>
+        </div>
+        <div class="secao" style="width: 200px; text-align: center;">
+            <div style="font-size: 48px;">💬</div>
+            <h3>Chat em tempo real</h3>
+            <p>Comunicação com toda a escola</p>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

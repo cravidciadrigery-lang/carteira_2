@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Carteira Escolar EPC{% endblock %}</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg, #f0f2f5);
+            color: var(--texto, #333);
+            transition: background 0.3s, color 0.3s;
+        }
+        
+        :root {
+            --bg: #f0f2f5;
+            --texto: #333;
+            --card-bg: #ffffff;
+            --card-texto: #333;
+            --card-gradient: linear-gradient(135deg, #1e3c72, #2a5298);
+            --card-gradient-texto: white;
+            --navbar-bg: linear-gradient(135deg, #1e3c72, #2a5298);
+            --navbar-texto: white;
+            --btn-bg: #667eea;
+            --btn-texto: white;
+            --btn-admin-bg: #764ba2;
+            --secao-bg: white;
+            --secao-texto: #333;
+            --input-bg: white;
+            --input-texto: #333;
+            --input-border: #ddd;
+            --link-hover: rgba(255,255,255,0.2);
+            --chat-msg-aluno: #e6f7e6;
+            --chat-msg-prof: #fff3e0;
+            --chat-msg-admin: #ffe6e6;
+        }
+        
+        .navbar {
+            background: var(--navbar-bg);
+            color: var(--navbar-texto);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .navbar a, .navbar button {
+            color: var(--navbar-texto);
+            text-decoration: none;
+            margin-left: 20px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            transition: background 0.3s;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .navbar a:hover, .navbar button:hover {
+            background: var(--link-hover);
+        }
+        
+        .navbar-logo {
+            font-size: 20px;
+            font-weight: bold;
+        }
+        
+        .navbar-links {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .flash {
+            background: #ffeb3b;
+            color: #333;
+            padding: 10px 15px;
+            margin: 10px 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .btn {
+            background: var(--btn-bg);
+            color: var(--btn-texto);
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: transform 0.2s, background 0.2s;
+        }
+        
+        .btn:hover {
+            transform: scale(1.02);
+            filter: brightness(0.95);
+        }
+        
+        .btn-admin {
+            background: var(--btn-admin-bg);
+        }
+        
+        .card {
+            background: var(--card-gradient);
+            border-radius: 20px;
+            padding: 25px;
+            color: var(--card-gradient-texto);
+            text-align: center;
+        }
+        
+        .secao {
+            background: var(--secao-bg);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            transition: all 0.3s;
+        }
+        
+        .secao-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+        }
+        
+        .secao-header h3 {
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .toggle-icon {
+            font-size: 20px;
+            transition: transform 0.3s;
+        }
+        
+        .toggle-icon.rotated {
+            transform: rotate(180deg);
+        }
+        
+        .secao-content {
+            margin-top: 15px;
+            transition: all 0.3s;
+        }
+        
+        .secao-content.hidden {
+            display: none;
+        }
+        
+        .autocomplete-container {
+            position: relative;
+        }
+        
+        .autocomplete-list {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 8px;
+            max-height: 150px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+        }
+        
+        .autocomplete-list div {
+            padding: 8px 12px;
+            cursor: pointer;
+            border-bottom: 1px solid var(--input-border);
+            color: var(--input-texto);
+        }
+        
+        .autocomplete-list div:hover {
+            background: var(--btn-bg);
+            color: white;
+        }
+        
+        input, select {
+            background: var(--input-bg);
+            color: var(--input-texto);
+            border: 1px solid var(--input-border);
+            border-radius: 8px;
+            padding: 10px;
+        }
+        
+        /* Chat melhorado */
+        .chat-message {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 15px;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .chat-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+        
+        .chat-avatar.aluno { background: #2ecc71; }
+        .chat-avatar.professor { background: #f39c12; }
+        .chat-avatar.admin { background: #e74c3c; }
+        .chat-avatar.diretor { background: #8e44ad; }
+        
+        .chat-bubble {
+            flex: 1;
+            padding: 10px 15px;
+            border-radius: 18px;
+            position: relative;
+        }
+        
+        .chat-bubble.aluno { background: var(--chat-msg-aluno); }
+        .chat-bubble.professor { background: var(--chat-msg-prof); }
+        .chat-bubble.admin { background: var(--chat-msg-admin); }
+        
+        .chat-bubble strong {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 13px;
+        }
+        
+        .chat-bubble .texto {
+            font-size: 14px;
+            word-wrap: break-word;
+        }
+        
+        .chat-bubble .hora {
+            font-size: 10px;
+            color: #888;
+            text-align: right;
+            margin-top: 5px;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <div class="navbar-logo">🎓 Carteira Escolar EPC</div>
+        <div class="navbar-links">
+            {% if current_user.is_authenticated %}
+                <span>👋 {{ current_user.nome }}</span>
+                <a href="{{ url_for('definicoes') }}">⚙️ Definições</a>
+                <a href="{{ url_for('logout') }}">🚪 Sair</a>
+            {% else %}
+                <a href="{{ url_for('login') }}">🔐 Entrar</a>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="container">
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="flash">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        {% block content %}{% endblock %}
+    </div>
+    
+    <script>
+        // ==================== TEMAS DE CORES ====================
+        const temas = {
+            claro: {
+                '--bg': '#f0f2f5', '--texto': '#333', '--card-bg': '#ffffff',
+                '--card-gradient': 'linear-gradient(135deg, #1e3c72, #2a5298)',
+                '--navbar-bg': 'linear-gradient(135deg, #1e3c72, #2a5298)',
+                '--btn-bg': '#667eea', '--btn-admin-bg': '#764ba2',
+                '--secao-bg': 'white', '--input-bg': 'white',
+                '--chat-msg-aluno': '#e6f7e6', '--chat-msg-prof': '#fff3e0', '--chat-msg-admin': '#ffe6e6'
+            },
+            escuro: {
+                '--bg': '#1a1a2e', '--texto': '#eee', '--card-bg': '#16213e',
+                '--card-gradient': 'linear-gradient(135deg, #0f3460, #16213e)',
+                '--navbar-bg': '#0f3460', '--btn-bg': '#667eea', '--btn-admin-bg': '#764ba2',
+                '--secao-bg': '#16213e', '--input-bg': '#0f3460',
+                '--chat-msg-aluno': '#1b5e20', '--chat-msg-prof': '#bf360c', '--chat-msg-admin': '#b71c1c'
+            },
+            azul: {
+                '--bg': '#e3f2fd', '--texto': '#0d47a1', '--card-bg': '#bbdefb',
+                '--card-gradient': 'linear-gradient(135deg, #1976d2, #42a5f5)',
+                '--navbar-bg': '#1976d2', '--btn-bg': '#1976d2', '--btn-admin-bg': '#1565c0',
+                '--secao-bg': '#bbdefb', '--input-bg': 'white',
+                '--chat-msg-aluno': '#c8e6c9', '--chat-msg-prof': '#ffe0b2', '--chat-msg-admin': '#ffcdd2'
+            },
+            verde: {
+                '--bg': '#e8f5e9', '--texto': '#1b5e20', '--card-bg': '#c8e6c9',
+                '--card-gradient': 'linear-gradient(135deg, #2e7d32, #4caf50)',
+                '--navbar-bg': '#2e7d32', '--btn-bg': '#2e7d32', '--btn-admin-bg': '#1b5e20',
+                '--secao-bg': '#c8e6c9', '--input-bg': 'white',
+                '--chat-msg-aluno': '#e8f5e9', '--chat-msg-prof': '#fff3e0', '--chat-msg-admin': '#ffebee'
+            },
+            roxo: {
+                '--bg': '#f3e5f5', '--texto': '#4a148c', '--card-bg': '#e1bee7',
+                '--card-gradient': 'linear-gradient(135deg, #6a1b9a, #ab47bc)',
+                '--navbar-bg': '#6a1b9a', '--btn-bg': '#6a1b9a', '--btn-admin-bg': '#4a148c',
+                '--secao-bg': '#e1bee7', '--input-bg': 'white',
+                '--chat-msg-aluno': '#f3e5f5', '--chat-msg-prof': '#fff3e0', '--chat-msg-admin': '#ffebee'
+            },
+            vermelho: {
+                '--bg': '#ffebee', '--texto': '#b71c1c', '--card-bg': '#ffcdd2',
+                '--card-gradient': 'linear-gradient(135deg, #c62828, #ef5350)',
+                '--navbar-bg': '#c62828', '--btn-bg': '#c62828', '--btn-admin-bg': '#b71c1c',
+                '--secao-bg': '#ffcdd2', '--input-bg': 'white',
+                '--chat-msg-aluno': '#c8e6c9', '--chat-msg-prof': '#ffe0b2', '--chat-msg-admin': '#ffcdd2'
+            },
+            laranja: {
+                '--bg': '#fff3e0', '--texto': '#bf360c', '--card-bg': '#ffe0b2',
+                '--card-gradient': 'linear-gradient(135deg, #e65100, #ff9800)',
+                '--navbar-bg': '#e65100', '--btn-bg': '#e65100', '--btn-admin-bg': '#bf360c',
+                '--secao-bg': '#ffe0b2', '--input-bg': 'white',
+                '--chat-msg-aluno': '#e8f5e9', '--chat-msg-prof': '#fff3e0', '--chat-msg-admin': '#ffebee'
+            },
+            ciano: {
+                '--bg': '#e0f7fa', '--texto': '#004d40', '--card-bg': '#b2ebf2',
+                '--card-gradient': 'linear-gradient(135deg, #00838f, #26c6da)',
+                '--navbar-bg': '#00838f', '--btn-bg': '#00838f', '--btn-admin-bg': '#004d40',
+                '--secao-bg': '#b2ebf2', '--input-bg': 'white',
+                '--chat-msg-aluno': '#e0f2f1', '--chat-msg-prof': '#fff8e1', '--chat-msg-admin': '#fce4ec'
+            },
+            rosa: {
+                '--bg': '#fce4ec', '--texto': '#880e4f', '--card-bg': '#f8bbd0',
+                '--card-gradient': 'linear-gradient(135deg, #ad1457, #ec407a)',
+                '--navbar-bg': '#ad1457', '--btn-bg': '#ad1457', '--btn-admin-bg': '#880e4f',
+                '--secao-bg': '#f8bbd0', '--input-bg': 'white',
+                '--chat-msg-aluno': '#fce4ec', '--chat-msg-prof': '#fff3e0', '--chat-msg-admin': '#ffebee'
+            },
+            marrom: {
+                '--bg': '#efebe9', '--texto': '#3e2723', '--card-bg': '#d7ccc8',
+                '--card-gradient': 'linear-gradient(135deg, #4e342e, #795548)',
+                '--navbar-bg': '#4e342e', '--btn-bg': '#4e342e', '--btn-admin-bg': '#3e2723',
+                '--secao-bg': '#d7ccc8', '--input-bg': 'white',
+                '--chat-msg-aluno': '#efebe9', '--chat-msg-prof': '#fff3e0', '--chat-msg-admin': '#ffebee'
+            },
+            cinza: {
+                '--bg': '#424242', '--texto': '#f5f5f5', '--card-bg': '#616161',
+                '--card-gradient': 'linear-gradient(135deg, #424242, #757575)',
+                '--navbar-bg': '#424242', '--btn-bg': '#616161', '--btn-admin-bg': '#424242',
+                '--secao-bg': '#616161', '--input-bg': '#757575',
+                '--chat-msg-aluno': '#2c3e50', '--chat-msg-prof': '#4a4a4a', '--chat-msg-admin': '#c62828'
+            }
+        };
+
+        function aplicarTema(temaNome) {
+            const tema = temas[temaNome];
+            if (!tema) return;
+            for (const [prop, valor] of Object.entries(tema)) {
+                document.documentElement.style.setProperty(prop, valor);
+            }
+            document.body.style.background = 'var(--bg)';
+            document.body.style.color = 'var(--texto)';
+            
+            document.querySelectorAll('.btn').forEach(el => {
+                if (el.classList.contains('btn-admin')) {
+                    el.style.background = 'var(--btn-admin-bg)';
+                } else if (!el.style.background?.includes('#f39c12') && !el.style.background?.includes('#e74c3c')) {
+                    el.style.background = 'var(--btn-bg)';
+                }
+                el.style.color = 'var(--btn-texto)';
+            });
+            
+            document.querySelectorAll('.navbar').forEach(el => {
+                el.style.background = 'var(--navbar-bg)';
+            });
+            
+            document.querySelectorAll('.card').forEach(el => {
+                el.style.background = 'var(--card-gradient)';
+                el.style.color = 'var(--card-gradient-texto)';
+            });
+            
+            localStorage.setItem('tema_escolhido', temaNome);
+        }
+
+        const temaGuardado = localStorage.getItem('tema_escolhido');
+        if (temaGuardado && temas[temaGuardado]) {
+            aplicarTema(temaGuardado);
+        } else {
+            aplicarTema('claro');
+        }
+    </script>
+</body>
+</html>

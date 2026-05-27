@@ -1,0 +1,322 @@
+{% extends "base.html" %}
+{% block title %}Minha Carteira{% endblock %}
+{% block content %}
+
+<div style="max-width: 600px; margin: 0 auto; text-align: center;">
+
+    <!-- Card do Aluno -->
+    <div class="card" id="card-principal">
+        <h2 id="nome">---</h2>
+        <div id="saldo" style="font-size: 48px; font-weight: bold;">--- €</div>
+        <div id="turma">---</div>
+        <div id="nivel">---</div>
+        <div id="streak">🔥 --- dias</div>
+    </div>
+
+    <!-- Botões principais -->
+    <div style="display: flex; gap: 10px; margin: 20px 0; flex-wrap: wrap;">
+        <button onclick="mostrarHistorico()" class="btn">📋 Histórico</button>
+        <button onclick="mostrarTransferencia()" class="btn btn-admin">💰 Enviar Saldo</button>
+        <button onclick="carregarComCartao()" class="btn" style="background: #f39c12;">💳 Carregar Saldo</button>
+        <button onclick="location.href='/definicoes'" class="btn" style="background: #555;">⚙️ Definições</button>
+    </div>
+
+    <!-- Ranking -->
+    <div class="secao">
+        <h3>🏆 Ranking (Top 5)</h3>
+        <div id="ranking"></div>
+    </div>
+
+</div>
+
+<!-- Botões flutuantes do chat -->
+<div style="position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 1000;">
+    <button onclick="abrirChat('geral')" class="btn" style="background:#3498db; padding:10px 15px;">📢 Informações</button>
+    <button onclick="abrirChat('alunos')" class="btn" style="background:#2ecc71; padding:10px 15px;">💬 Alunos</button>
+    <button onclick="abrirChat('professores')" class="btn" style="background:#e67e22; padding:10px 15px;">👨‍🏫 Professores</button>
+</div>
+
+<!-- Janela do chat -->
+<div id="chat_janela" style="display:none; position:fixed; bottom:100px; right:20px; width:350px; background:var(--secao-bg); border-radius:15px; box-shadow:0 0 20px rgba(0,0,0,0.3); z-index:1000;">
+    <div style="background:var(--btn-bg); color:white; padding:12px; display:flex; justify-content:space-between; border-radius:15px 15px 0 0;">
+        <span id="chat_titulo">💬 Chat</span>
+        <button onclick="fecharChat()" style="background:none; border:none; color:white; font-size:20px; cursor:pointer;">&times;</button>
+    </div>
+    <div id="chat_mensagens" style="height:300px; overflow-y:auto; padding:10px;"></div>
+    <div style="display:flex; padding:10px; border-top:1px solid var(--input-border);">
+        <input type="text" id="chat_input" placeholder="Escreve..." style="flex:1; padding:8px; border-radius:20px;">
+        <button onclick="enviarMensagem()" class="btn" style="margin-left:10px; padding:8px 15px;">Enviar</button>
+    </div>
+</div>
+
+<script src="https://cdn.socket.io/4.5.0/socket.io.min.js"></script>
+<script>
+    let socket = null;
+    let chatAtivo = null;
+    let alunoNumero = null;
+
+    // ==================== SOCKET.IO (CHAT) ====================
+    function initSocket() {
+        if (!socket) {
+            socket = io();
+            socket.on('nova_mensagem', (msg) => {
+                if (chatAtivo === msg.canal) adicionarMensagem(msg.autor_nome, msg.autor_tipo, msg.texto, msg.data);
+            });
+            socket.on('erro', (data) => alert(data.mensagem));
+        }
+    }
+
+    async function abrirChat(canal) {
+        initSocket();
+        chatAtivo = canal;
+        let titulo = { 'geral': '📢 Informações', 'alunos': '💬 Alunos', 'professores': '👨‍🏫 Professores' }[canal];
+        document.getElementById('chat_titulo').innerText = titulo;
+        document.getElementById('chat_janela').style.display = 'block';
+        if (socket) socket.emit('join_canal', { canal });
+        await carregarHistorico(canal);
+    }
+
+    async function carregarHistorico(canal) {
+        try {
+            const res = await fetch(`/api/mensagens/${canal}`, { credentials: 'include' });
+            const msgs = await res.json();
+            const container = document.getElementById('chat_mensagens');
+            container.innerHTML = '';
+            msgs.forEach(msg => adicionarMensagem(msg.autor_nome, msg.autor_tipo, msg.texto, msg.data));
+        } catch(e) { console.error(e); }
+    }
+
+    function adicionarMensagem(nome, tipo, texto, data) {
+        const container = document.getElementById('chat_mensagens');
+        const hora = new Date(data).toLocaleTimeString();
+        
+        let avatar = '';
+        let avatarBg = '';
+        let bubbleClass = '';
+        
+        if (tipo === 'admin') {
+            avatar = '🛡️';
+            avatarBg = 'admin';
+            bubbleClass = 'admin';
+        } else if (tipo === 'professor') {
+            avatar = '👨‍🏫';
+            avatarBg = 'professor';
+            bubbleClass = 'professor';
+        } else if (tipo === 'diretor') {
+            avatar = '🎓';
+            avatarBg = 'admin';
+            bubbleClass = 'admin';
+        } else {
+            avatar = '👨‍🎓';
+            avatarBg = 'aluno';
+            bubbleClass = 'aluno';
+        }
+        
+        const div = document.createElement('div');
+        div.className = 'chat-message';
+        div.innerHTML = `
+            <div class="chat-avatar ${avatarBg}">${avatar}</div>
+            <div class="chat-bubble ${bubbleClass}">
+                <strong>${nome}</strong>
+                <div class="texto">${texto}</div>
+                <div class="hora">${hora}</div>
+            </div>
+        `;
+        container.appendChild(div);
+        container.scrollTop = container.scrollHeight;
+    }
+
+    function enviarMensagem() {
+        const input = document.getElementById('chat_input');
+        const texto = input.value.trim();
+        if (texto && chatAtivo && socket) {
+            socket.emit('chat_message', { canal: chatAtivo, texto });
+            input.value = '';
+        }
+    }
+
+    function fecharChat() {
+        document.getElementById('chat_janela').style.display = 'none';
+        chatAtivo = null;
+    }
+
+    // ==================== DADOS DO ALUNO ====================
+    async function carregarDados() {
+        try {
+            const res = await fetch('/api/current_user', { credentials: 'include' });
+            const user = await res.json();
+            if (user.success && user.aluno_numero) {
+                alunoNumero = user.aluno_numero;
+                const alunoRes = await fetch(`/api/aluno/${alunoNumero}`, { credentials: 'include' });
+                const aluno = await alunoRes.json();
+                if (aluno.success) {
+                    document.getElementById('nome').innerText = aluno.nome;
+                    document.getElementById('saldo').innerHTML = aluno.saldo.toFixed(2) + ' €';
+                    document.getElementById('turma').innerHTML = 'Turma: ' + aluno.turma;
+                    document.getElementById('nivel').innerHTML = aluno.nivel_nome + ' (' + aluno.xp + ' XP)';
+                    document.getElementById('streak').innerHTML = '🔥 ' + (aluno.streak || 0) + ' dias';
+                    const saldoEl = document.getElementById('saldo');
+                    saldoEl.style.color = aluno.saldo >= 10 ? '#4ade80' : (aluno.saldo >= 3 ? '#facc15' : '#ef4444');
+                }
+            } else {
+                const num = prompt('Digite o seu número de aluno (ex: a4733):');
+                if (num) {
+                    alunoNumero = num;
+                    const alunoRes = await fetch(`/api/aluno/${alunoNumero}`, { credentials: 'include' });
+                    const aluno = await alunoRes.json();
+                    if (aluno.success) {
+                        document.getElementById('nome').innerText = aluno.nome;
+                        document.getElementById('saldo').innerHTML = aluno.saldo.toFixed(2) + ' €';
+                        document.getElementById('turma').innerHTML = 'Turma: ' + aluno.turma;
+                        document.getElementById('nivel').innerHTML = aluno.nivel_nome + ' (' + aluno.xp + ' XP)';
+                        document.getElementById('streak').innerHTML = '🔥 ' + (aluno.streak || 0) + ' dias';
+                    }
+                }
+            }
+        } catch(e) { console.error(e); }
+    }
+
+    // ==================== HISTÓRICO ====================
+    async function mostrarHistorico() {
+        if (!alunoNumero) { alert('Número não encontrado'); return; }
+        const res = await fetch(`/api/historico/${alunoNumero}`, { credentials: 'include' });
+        const hist = await res.json();
+        let html = '<div class="secao"><h3>📋 Histórico</h3>';
+        if (!hist.length) html += '<p>Sem compras registadas</p>';
+        else html += hist.map(t => `<div><strong>${t.descricao}</strong> - ${t.valor}€<br><small>${new Date(t.data).toLocaleDateString()}</small></div><hr>`).join('');
+        html += '<button onclick="fecharHistorico()" class="btn">Fechar</button></div>';
+        document.getElementById('historico_section').innerHTML = html;
+        document.getElementById('historico_section').style.display = 'flex';
+    }
+
+    function fecharHistorico() { document.getElementById('historico_section').style.display = 'none'; }
+
+    // ==================== RANKING ====================
+    async function carregarRanking() {
+        const res = await fetch('/api/ranking', { credentials: 'include' });
+        const ranking = await res.json();
+        document.getElementById('ranking').innerHTML = ranking.slice(0,5).map((r,i) => `<div style="padding:8px;">${i+1}. ${r.nome} - ${r.xp} XP</div>`).join('');
+    }
+
+    // ==================== TRANSFERÊNCIA ====================
+    function mostrarTransferencia() { document.getElementById('transferencia_section').style.display = 'flex'; }
+    function fecharTransferencia() { document.getElementById('transferencia_section').style.display = 'none'; }
+
+    async function transferir() {
+        const destino = document.getElementById('transferir_destino').value.trim();
+        const valor = document.getElementById('transferir_valor').value;
+        if (!alunoNumero) { alert('Número do aluno não encontrado.'); return; }
+        if (!destino) { alert('Digite o número do amigo'); return; }
+        if (!valor || parseFloat(valor) <= 0) { alert('Digite um valor válido'); return; }
+        if (!confirm(`Transferir ${valor}€ para ${destino}?`)) return;
+        try {
+            const res = await fetch('/api/transferir', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+                body: JSON.stringify({ origem: alunoNumero, destino, valor: parseFloat(valor) })
+            });
+            const data = await res.json();
+            if (data.success) {
+                alert(`✅ ${data.mensagem}`);
+                fecharTransferencia();
+                await carregarDados();
+                await carregarRanking();
+            } else {
+                alert(`❌ ${data.erro}`);
+            }
+        } catch (error) {
+            alert('Erro na transferência.');
+        }
+    }
+
+    // ==================== 💳 CARREGAR SALDO (CORRIGIDO) ====================
+    async function carregarComCartao() {
+        const metodo = confirm('💳 Escolhe o método de pagamento:\n\n✅ OK para "Cartão de Crédito"\n❌ Cancelar para "MB Way"');
+        if (metodo === null) return;
+        
+        const valorInput = prompt('💶 Quanto queres carregar?\n\nValores disponíveis: 5€, 10€, 20€, 50€\n\nDigite o valor:');
+        if (valorInput === null) return;
+        
+        const valor = parseFloat(valorInput);
+        if (![5, 10, 20, 50].includes(valor)) {
+            alert('❌ Valor inválido. Escolhe: 5, 10, 20 ou 50 euros.');
+            return;
+        }
+        
+        if (metodo) {
+            const nome = prompt('💳 Nome no cartão:');
+            if (nome === null) return;
+            if (!nome.trim()) { alert('Nome obrigatório'); return; }
+            
+            const numero = prompt('💳 Número do cartão (16 dígitos):');
+            if (numero === null) return;
+            if (!numero.replace(/\s/g, '').match(/^\d{16}$/)) {
+                alert('❌ Número de cartão inválido (16 dígitos).');
+                return;
+            }
+            
+            const validade = prompt('📅 Validade (MM/AA):');
+            if (validade === null) return;
+            if (!validade.match(/^(0[1-9]|1[0-2])\/\d{2}$/)) {
+                alert('❌ Validade inválida. Formato MM/AA');
+                return;
+            }
+            
+            const cvv = prompt('🔒 CVV (3 dígitos):');
+            if (cvv === null) return;
+            if (!cvv.match(/^\d{3}$/)) {
+                alert('❌ CVV inválido (3 dígitos).');
+                return;
+            }
+        } else {
+            const telemovel = prompt('📱 Número de telemóvel MB Way:');
+            if (telemovel === null) return;
+            if (!telemovel.match(/^9\d{8}$/)) {
+                alert('❌ Número de telemóvel inválido (9 dígitos, começa por 9).');
+                return;
+            }
+        }
+        
+        alert('⏳ A processar pagamento... Aguarda.');
+        
+        setTimeout(async () => {
+            try {
+                const res = await fetch('/api/carregar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ numero: alunoNumero, valor: valor })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    let msg = `✅ Pagamento aprovado! Foram creditados ${valor}€ na tua conta.`;
+                    if (data.subiu_nivel) msg += `\n🎉 PARABÉNS! Subiste para nível ${data.novo_nivel}!`;
+                    alert(msg);
+                    await carregarDados();
+                    await carregarRanking();
+                } else {
+                    alert('❌ ' + data.erro);
+                }
+            } catch (err) {
+                alert('❌ Erro de comunicação.');
+            }
+        }, 2000);
+    }
+
+    // ==================== INICIAR ====================
+    carregarDados();
+    carregarRanking();
+</script>
+
+<!-- Modais -->
+<div id="historico_section" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:1001; width:90%; max-width:400px;"></div>
+<div id="transferencia_section" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:1001; width:90%; max-width:400px;">
+    <div class="secao">
+        <h3>💰 Transferir</h3>
+        <input type="text" id="transferir_destino" placeholder="Número do amigo" style="width:100%; padding:10px; margin:10px 0; border-radius:8px;">
+        <input type="number" id="transferir_valor" placeholder="Valor (€)" style="width:100%; padding:10px; margin:10px 0; border-radius:8px;">
+        <button onclick="transferir()" class="btn">Transferir</button>
+        <button onclick="fecharTransferencia()" class="btn" style="background:#888; margin-top:10px;">Fechar</button>
+    </div>
+</div>
+
+{% endblock %}

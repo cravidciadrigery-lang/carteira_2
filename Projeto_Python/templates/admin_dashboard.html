@@ -1,0 +1,539 @@
+{% extends "base.html" %}
+{% block title %}Cantina - Admin{% endblock %}
+{% block content %}
+
+<div style="max-width: 1000px; margin: 0 auto;">
+
+    <!-- CABEÇALHO -->
+    <div class="card" style="margin-bottom: 25px; text-align: center;">
+        <h2>🍽️ Cantina da EPC</h2>
+        <p>Sistema de gestão de compras, saldos e alunos</p>
+        <p style="font-size: 14px; margin-top: 10px;">✅ Logado como: <strong>{{ current_user.nome }}</strong></p>
+    </div>
+
+    <!-- Botões flutuantes do chat -->
+    <div style="position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 1000;">
+        <button onclick="abrirChat('geral')" class="btn" style="background:#3498db; padding:10px 15px;">📢 Informações</button>
+        <button onclick="abrirChat('alunos')" class="btn" style="background:#2ecc71; padding:10px 15px;">💬 Alunos</button>
+        <button onclick="abrirChat('professores')" class="btn" style="background:#e67e22; padding:10px 15px;">👨‍🏫 Professores</button>
+    </div>
+
+    <!-- Janela do chat -->
+    <div id="chat_janela" style="display:none; position:fixed; bottom:100px; right:20px; width:350px; background:var(--secao-bg); border-radius:15px; box-shadow:0 0 20px rgba(0,0,0,0.3); z-index:1000;">
+        <div style="background:var(--btn-bg); color:white; padding:12px; display:flex; justify-content:space-between; border-radius:15px 15px 0 0;">
+            <span id="chat_titulo">💬 Chat</span>
+            <button onclick="fecharChat()" style="background:none; border:none; color:white; font-size:20px; cursor:pointer;">&times;</button>
+        </div>
+        <div id="chat_mensagens" style="height:300px; overflow-y:auto; padding:10px;"></div>
+        <div style="display:flex; padding:10px; border-top:1px solid var(--input-border);">
+            <input type="text" id="chat_input" placeholder="Escreve..." style="flex:1; padding:8px; border-radius:20px;">
+            <button onclick="enviarMensagem()" class="btn" style="margin-left:10px; padding:8px 15px;">Enviar</button>
+        </div>
+    </div>
+
+    <!-- ========== SECÇÃO 1: PESQUISAR ALUNO ========== -->
+    <div class="secao">
+        <div class="secao-header" onclick="toggleSecao('pesquisa')">
+            <h3>🔍 Pesquisar Aluno</h3>
+            <span class="toggle-icon" id="pesquisa-icon">▼</span>
+        </div>
+        <div class="secao-content" id="pesquisa-content">
+            <div class="autocomplete-container">
+                <input type="text" id="pesquisa_input" placeholder="Nome ou número do aluno" style="width: 100%; padding: 12px; border-radius: 8px;">
+                <div id="pesquisa_suggestions" class="autocomplete-list"></div>
+            </div>
+            <div id="resultado_pesquisa" style="margin-top: 15px; display: none;"></div>
+        </div>
+    </div>
+
+    <!-- ========== SECÇÃO 2: REGISTAR COMPRA ========== -->
+    <div class="secao">
+        <div class="secao-header" onclick="toggleSecao('compra')">
+            <h3>💸 Registrar Compra</h3>
+            <span class="toggle-icon" id="compra-icon">▼</span>
+        </div>
+        <div class="secao-content" id="compra-content">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div>
+                    <label>Número do aluno:</label>
+                    <div class="autocomplete-container">
+                        <input type="text" id="num_compra" placeholder="Ex: a4733" style="width: 100%; padding: 10px; border-radius: 8px;">
+                        <div id="compra_suggestions" class="autocomplete-list"></div>
+                    </div>
+                </div>
+                <div>
+                    <label>Valor (€):</label>
+                    <input type="number" id="valor_compra" placeholder="0.00" step="0.01" style="width: 100%; padding: 10px; border-radius: 8px;">
+                </div>
+                <div>
+                    <label>Categoria:</label>
+                    <div class="autocomplete-container">
+                        <input type="text" id="categoria_input" placeholder="Sandes, Sumo..." style="width: 100%; padding: 10px; border-radius: 8px;">
+                        <div id="categoria_suggestions" class="autocomplete-list"></div>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: flex-end;">
+                    <button onclick="registarCompra()" class="btn" style="width: 100%;">✅ Registrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== SECÇÃO 3: CARREGAR SALDO ========== -->
+    <div class="secao">
+        <div class="secao-header" onclick="toggleSecao('carregar')">
+            <h3>➕ Carregar Saldo</h3>
+            <span class="toggle-icon" id="carregar-icon">▼</span>
+        </div>
+        <div class="secao-content" id="carregar-content">
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px;">
+                <div class="autocomplete-container">
+                    <input type="text" id="num_carregar" placeholder="Número do aluno" style="width: 100%; padding: 10px; border-radius: 8px;">
+                    <div id="carregar_suggestions" class="autocomplete-list"></div>
+                </div>
+                <input type="number" id="valor_carregar" placeholder="Valor (€)" step="0.01" style="padding: 10px; border-radius: 8px;">
+                <button onclick="carregarSaldo()" class="btn btn-admin">➕ Carregar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== SECÇÃO 4: CADASTRAR ALUNO ========== -->
+    <div class="secao">
+        <div class="secao-header" onclick="toggleSecao('cadastrar')">
+            <h3>👤 Cadastrar Novo Aluno</h3>
+            <span class="toggle-icon" id="cadastrar-icon">▼</span>
+        </div>
+        <div class="secao-content" id="cadastrar-content">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div>
+                    <label>Número:</label>
+                    <input type="text" id="novo_numero" placeholder="Ex: a5000" style="width: 100%; padding: 10px;">
+                </div>
+                <div>
+                    <label>Nome completo:</label>
+                    <input type="text" id="novo_nome" placeholder="Nome do aluno" style="width: 100%; padding: 10px;">
+                </div>
+                <div>
+                    <label>Turma:</label>
+                    <div class="autocomplete-container">
+                        <input type="text" id="nova_turma" placeholder="Ex: 12" style="width: 100%; padding: 10px;">
+                        <div id="turma_suggestions" class="autocomplete-list"></div>
+                    </div>
+                </div>
+                <div>
+                    <label>Curso:</label>
+                    <div class="autocomplete-container">
+                        <input type="text" id="novo_curso" placeholder="Ex: IG025 - Informática" style="width: 100%; padding: 10px;">
+                        <div id="curso_suggestions" class="autocomplete-list"></div>
+                    </div>
+                </div>
+            </div>
+            <button onclick="cadastrarAluno()" class="btn" style="width: 100%; margin-top: 15px;">✅ Adicionar Aluno</button>
+        </div>
+    </div>
+
+    <!-- ========== SECÇÃO 5: GERIR TURMAS ========== -->
+    <div class="secao">
+        <div class="secao-header" onclick="toggleSecao('turmas')">
+            <h3>📚 Gerir Turmas</h3>
+            <span class="toggle-icon" id="turmas-icon">▼</span>
+        </div>
+        <div class="secao-content" id="turmas-content">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <input type="text" id="nova_turma_codigo" placeholder="Código da turma (ex: 15)" style="padding: 10px;">
+                <button onclick="adicionarTurma()" class="btn">✅ Adicionar Turma</button>
+            </div>
+            <div id="lista_turmas" style="margin-top: 15px; display: flex; flex-wrap: wrap; gap: 10px;"></div>
+        </div>
+    </div>
+
+    <!-- ========== SECÇÃO 6: GERIR CURSOS ========== -->
+    <div class="secao">
+        <div class="secao-header" onclick="toggleSecao('cursos')">
+            <h3>🎓 Gerir Cursos</h3>
+            <span class="toggle-icon" id="cursos-icon">▼</span>
+        </div>
+        <div class="secao-content" id="cursos-content">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <input type="text" id="novo_curso_codigo" placeholder="Código do curso" style="padding: 10px;">
+                <input type="text" id="novo_curso_nome" placeholder="Nome completo" style="padding: 10px;">
+                <button onclick="adicionarCurso()" class="btn">✅ Adicionar Curso</button>
+            </div>
+            <div id="lista_cursos" style="margin-top: 15px; display: flex; flex-wrap: wrap; gap: 10px;"></div>
+        </div>
+    </div>
+
+    <!-- ========== SECÇÃO 7: LISTA DE ALUNOS ========== -->
+    <div class="secao">
+        <div class="secao-header" onclick="toggleSecao('alunos')">
+            <h3>📋 Todos os Alunos</h3>
+            <span class="toggle-icon" id="alunos-icon">▼</span>
+        </div>
+        <div class="secao-content" id="alunos-content">
+            <div id="lista-alunos" style="max-height: 500px; overflow-y: auto;"></div>
+        </div>
+    </div>
+
+</div>
+
+<script src="https://cdn.socket.io/4.5.0/socket.io.min.js"></script>
+<script>
+    // ==================== SOCKET.IO (CHAT) ====================
+    let socket = null;
+    let chatAtivo = null;
+
+    function initSocket() {
+        if (!socket) {
+            socket = io();
+            socket.on('nova_mensagem', (msg) => {
+                if (chatAtivo === msg.canal) adicionarMensagemChat(msg.autor_nome, msg.autor_tipo, msg.texto, msg.data);
+            });
+            socket.on('erro', (data) => alert(data.mensagem));
+        }
+    }
+
+    async function abrirChat(canal) {
+        initSocket();
+        chatAtivo = canal;
+        let titulo = { 'geral': '📢 Informações', 'alunos': '💬 Alunos', 'professores': '👨‍🏫 Professores' }[canal];
+        document.getElementById('chat_titulo').innerText = titulo;
+        document.getElementById('chat_janela').style.display = 'block';
+        if (socket) socket.emit('join_canal', { canal });
+        await carregarHistoricoChat(canal);
+    }
+
+    async function carregarHistoricoChat(canal) {
+        try {
+            const res = await fetch(`/api/mensagens/${canal}`, { credentials: 'include' });
+            const msgs = await res.json();
+            const container = document.getElementById('chat_mensagens');
+            container.innerHTML = '';
+            msgs.forEach(msg => adicionarMensagemChat(msg.autor_nome, msg.autor_tipo, msg.texto, msg.data));
+        } catch(e) { console.error(e); }
+    }
+
+    function adicionarMensagemChat(nome, tipo, texto, data) {
+        const container = document.getElementById('chat_mensagens');
+        const hora = new Date(data).toLocaleTimeString();
+        
+        let avatar = '';
+        let avatarBg = '';
+        let bubbleClass = '';
+        
+        if (tipo === 'admin') {
+            avatar = '🛡️';
+            avatarBg = 'admin';
+            bubbleClass = 'admin';
+        } else if (tipo === 'professor') {
+            avatar = '👨‍🏫';
+            avatarBg = 'professor';
+            bubbleClass = 'professor';
+        } else if (tipo === 'diretor') {
+            avatar = '🎓';
+            avatarBg = 'admin';
+            bubbleClass = 'admin';
+        } else {
+            avatar = '👨‍🎓';
+            avatarBg = 'aluno';
+            bubbleClass = 'aluno';
+        }
+        
+        const div = document.createElement('div');
+        div.className = 'chat-message';
+        div.innerHTML = `
+            <div class="chat-avatar ${avatarBg}">${avatar}</div>
+            <div class="chat-bubble ${bubbleClass}">
+                <strong>${nome}</strong>
+                <div class="texto">${texto}</div>
+                <div class="hora">${hora}</div>
+            </div>
+        `;
+        container.appendChild(div);
+        container.scrollTop = container.scrollHeight;
+    }
+
+    function enviarMensagem() {
+        const input = document.getElementById('chat_input');
+        const texto = input.value.trim();
+        if (texto && chatAtivo && socket) {
+            socket.emit('chat_message', { canal: chatAtivo, texto });
+            input.value = '';
+        }
+    }
+
+    function fecharChat() {
+        document.getElementById('chat_janela').style.display = 'none';
+        chatAtivo = null;
+    }
+
+    // ==================== FUNÇÕES DE INTERFACE ====================
+    function toggleSecao(secao) {
+        const content = document.getElementById(`${secao}-content`);
+        const icon = document.getElementById(`${secao}-icon`);
+        if (content.classList.contains('hidden')) {
+            content.classList.remove('hidden');
+            icon.classList.remove('rotated');
+        } else {
+            content.classList.add('hidden');
+            icon.classList.add('rotated');
+        }
+    }
+
+    // ==================== AUTOCOMPLETAR ====================
+    let todosAlunosList = [];
+
+    async function carregarAlunosList() {
+        try {
+            const res = await fetch('/api/todos_alunos', { credentials: 'include' });
+            const alunos = await res.json();
+            todosAlunosList = alunos.map(a => ({ numero: a.numero, nome: a.nome }));
+        } catch(e) { console.error(e); }
+    }
+
+    function setupAutocomplete(inputId, suggestionsId, getItems, onSelect) {
+        const input = document.getElementById(inputId);
+        const suggestions = document.getElementById(suggestionsId);
+        
+        input.addEventListener('input', function() {
+            const value = this.value.toLowerCase();
+            suggestions.innerHTML = '';
+            if (!value) {
+                suggestions.style.display = 'none';
+                return;
+            }
+            const items = getItems(value);
+            items.forEach(item => {
+                const div = document.createElement('div');
+                div.textContent = typeof item === 'string' ? item : `${item.numero} - ${item.nome}`;
+                div.onclick = () => {
+                    if (onSelect) onSelect(item);
+                    suggestions.style.display = 'none';
+                };
+                suggestions.appendChild(div);
+            });
+            suggestions.style.display = items.length > 0 ? 'block' : 'none';
+        });
+        
+        document.addEventListener('click', function(e) {
+            if (e.target !== input) suggestions.style.display = 'none';
+        });
+    }
+
+    function getAlunosSuggestions(value) {
+        return todosAlunosList.filter(a => 
+            a.numero.toLowerCase().includes(value) || 
+            a.nome.toLowerCase().includes(value)
+        ).slice(0, 10);
+    }
+
+    let turmasList = ['12', '13', '14', '9', '10', '11'];
+    let cursosList = [
+        'IG025 - Informática de Gestão',
+        'GPSI023 - Gestão e Programação',
+        'CP022 - Cozinha',
+        'MEC021 - Mecatrónica',
+        'TUR021 - Turismo',
+        'CMRPP023 - Comunicação e Marketing'
+    ];
+    let categoriasList = ['Sandes', 'Sumo', 'Bolacha', 'Fruta', 'Salada', 'Café', 'Leite', 'Outros'];
+
+    function getTurmasSuggestions(value) {
+        return turmasList.filter(t => t.toLowerCase().includes(value.toLowerCase()));
+    }
+
+    function getCursosSuggestions(value) {
+        return cursosList.filter(c => c.toLowerCase().includes(value.toLowerCase()));
+    }
+
+    function getCategoriasSuggestions(value) {
+        return categoriasList.filter(c => c.toLowerCase().includes(value.toLowerCase()));
+    }
+
+    setupAutocomplete('pesquisa_input', 'pesquisa_suggestions', getAlunosSuggestions, (item) => {
+        document.getElementById('pesquisa_input').value = item.numero;
+        pesquisarAlunoNumero(item.numero);
+    });
+    setupAutocomplete('num_compra', 'compra_suggestions', getAlunosSuggestions, (item) => {
+        document.getElementById('num_compra').value = item.numero;
+    });
+    setupAutocomplete('num_carregar', 'carregar_suggestions', getAlunosSuggestions, (item) => {
+        document.getElementById('num_carregar').value = item.numero;
+    });
+    setupAutocomplete('nova_turma', 'turma_suggestions', getTurmasSuggestions, (item) => {
+        document.getElementById('nova_turma').value = item;
+    });
+    setupAutocomplete('novo_curso', 'curso_suggestions', getCursosSuggestions, (item) => {
+        document.getElementById('novo_curso').value = item;
+    });
+    setupAutocomplete('categoria_input', 'categoria_suggestions', getCategoriasSuggestions, (item) => {
+        document.getElementById('categoria_input').value = item;
+    });
+
+    // ==================== PESQUISAR ALUNO ====================
+    async function pesquisarAlunoNumero(numero) {
+        try {
+            const res = await fetch(`/api/aluno/${numero}`, { credentials: 'include' });
+            const aluno = await res.json();
+            const div = document.getElementById('resultado_pesquisa');
+            if (aluno.success) {
+                div.style.display = 'block';
+                div.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center;">
+                        <div>
+                            <strong>${aluno.nome}</strong><br>
+                            Número: ${aluno.numero}<br>
+                            Turma: ${aluno.turma}<br>
+                            Saldo: <strong style="color: ${aluno.saldo >= 10 ? 'green' : (aluno.saldo >= 3 ? 'orange' : 'red')}">${aluno.saldo.toFixed(2)}€</strong>
+                        </div>
+                        <div>
+                            <button onclick="usarNumeroCompra('${aluno.numero}')" class="btn" style="padding: 8px 16px;">💸 Comprar</button>
+                            <button onclick="usarNumeroCarregar('${aluno.numero}')" class="btn btn-admin" style="padding: 8px 16px;">➕ Carregar</button>
+                        </div>
+                    </div>
+                `;
+            } else {
+                div.style.display = 'block';
+                div.innerHTML = `<p style="color:red;">❌ ${aluno.erro}</p>`;
+            }
+        } catch(err) { alert('Erro na pesquisa'); }
+    }
+
+    async function pesquisarAluno() {
+        const termo = document.getElementById('pesquisa_input').value.trim();
+        if (!termo) { alert('Digite um nome ou número'); return; }
+        await pesquisarAlunoNumero(termo);
+    }
+
+    function usarNumeroCompra(numero) {
+        document.getElementById('num_compra').value = numero;
+        document.getElementById('valor_compra').focus();
+        document.getElementById('resultado_pesquisa').style.display = 'none';
+    }
+    function usarNumeroCarregar(numero) {
+        document.getElementById('num_carregar').value = numero;
+        document.getElementById('valor_carregar').focus();
+        document.getElementById('resultado_pesquisa').style.display = 'none';
+    }
+
+    // ==================== REGISTAR COMPRA ====================
+    async function registarCompra() {
+        const numero = document.getElementById('num_compra').value.trim();
+        const valor = parseFloat(document.getElementById('valor_compra').value);
+        const categoria = document.getElementById('categoria_input').value.trim();
+        if (!numero || isNaN(valor)) { alert('Preenche todos os campos'); return; }
+        const res = await fetch('/api/comprar', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+            body: JSON.stringify({ numero, valor, descricao: `Compra: ${categoria}`, categoria: categoria || 'Outros' })
+        });
+        const data = await res.json();
+        alert(data.success ? '✅ Compra registada!' : '❌ ' + data.erro);
+        if (data.success) { carregarAlunos(); document.getElementById('num_compra').value = ''; document.getElementById('valor_compra').value = ''; }
+    }
+
+    // ==================== CARREGAR SALDO ====================
+    async function carregarSaldo() {
+        const numero = document.getElementById('num_carregar').value.trim();
+        const valor = parseFloat(document.getElementById('valor_carregar').value);
+        if (!numero || isNaN(valor)) { alert('Preenche todos os campos'); return; }
+        const res = await fetch('/api/carregar', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+            body: JSON.stringify({ numero, valor })
+        });
+        const data = await res.json();
+        alert(data.success ? `✅ Carregado ${valor}€!` : '❌ ' + data.erro);
+        if (data.success) { carregarAlunos(); document.getElementById('num_carregar').value = ''; document.getElementById('valor_carregar').value = ''; }
+    }
+
+    // ==================== CADASTRAR ALUNO ====================
+    async function cadastrarAluno() {
+        const numero = document.getElementById('novo_numero').value.trim();
+        const nome = document.getElementById('novo_nome').value.trim();
+        const turma = document.getElementById('nova_turma').value.trim();
+        const curso = document.getElementById('novo_curso').value.trim();
+        if (!numero || !nome) { alert('Número e nome são obrigatórios!'); return; }
+        const res = await fetch('/api/cadastrar_aluno', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+            body: JSON.stringify({ numero, nome, turma, curso })
+        });
+        const data = await res.json();
+        if (data.success) { alert('✅ ' + data.mensagem); carregarAlunos(); document.getElementById('novo_numero').value = ''; document.getElementById('novo_nome').value = ''; }
+        else { alert('❌ ' + data.erro); }
+    }
+
+    // ==================== ADICIONAR TURMA ====================
+    async function adicionarTurma() {
+        const codigo = document.getElementById('nova_turma_codigo').value.trim();
+        if (!codigo) { alert('Digite o código da turma'); return; }
+        const res = await fetch('/api/adicionar_turma', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+            body: JSON.stringify({ codigo, descricao: codigo })
+        });
+        const data = await res.json();
+        alert(data.success ? '✅ ' + data.mensagem : '❌ ' + data.erro);
+        if (data.success) { document.getElementById('nova_turma_codigo').value = ''; carregarTurmas(); }
+    }
+
+    // ==================== ADICIONAR CURSO ====================
+    async function adicionarCurso() {
+        const codigo = document.getElementById('novo_curso_codigo').value.trim();
+        const nome = document.getElementById('novo_curso_nome').value.trim();
+        if (!codigo || !nome) { alert('Preenche código e nome'); return; }
+        const res = await fetch('/api/adicionar_curso', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+            body: JSON.stringify({ codigo, nome })
+        });
+        const data = await res.json();
+        alert(data.success ? '✅ ' + data.mensagem : '❌ ' + data.erro);
+        if (data.success) { document.getElementById('novo_curso_codigo').value = ''; document.getElementById('novo_curso_nome').value = ''; carregarCursos(); }
+    }
+
+    // ==================== LISTA DE ALUNOS ====================
+    async function carregarAlunos() {
+        try {
+            const res = await fetch('/api/todos_alunos', { credentials: 'include' });
+            if (!res.ok) throw new Error();
+            const alunos = await res.json();
+            const div = document.getElementById('lista-alunos');
+            if (!alunos || alunos.length === 0) { div.innerHTML = '<p>Nenhum aluno cadastrado.</p>'; return; }
+            let html = '<table style="width:100%; border-collapse:collapse;"><thead><tr style="background:var(--btn-bg); color:white;"><th style="padding:10px;">Número</th><th style="padding:10px;">Nome</th><th style="padding:10px;">Turma</th><th style="padding:10px;">Saldo</th></tr></thead><tbody>';
+            alunos.forEach(a => {
+                const cor = a.saldo >= 10 ? 'green' : (a.saldo >= 3 ? '#facc15' : 'red');
+                html += `<tr style="border-bottom:1px solid var(--input-border);"><td style="padding:10px;">${a.numero}${a.numero.includes('a') ? ' 👨‍🎓' : ''}</td><td style="padding:10px;">${a.nome}</td><td style="padding:10px;">${a.turma || '-'}</td><td style="padding:10px; color:${cor}; font-weight:bold;">${a.saldo.toFixed(2)}€</td></tr>`;
+            });
+            html += '</tbody></table>';
+            div.innerHTML = html;
+        } catch(err) { document.getElementById('lista-alunos').innerHTML = '<p style="color:red;">❌ Erro ao carregar alunos.</p>'; }
+    }
+
+    async function carregarTurmas() {
+        try {
+            const res = await fetch('/api/turmas', { credentials: 'include' });
+            const turmas = await res.json();
+            const div = document.getElementById('lista_turmas');
+            if (turmas && turmas.length) {
+                div.innerHTML = turmas.map(t => `<span style="background:var(--btn-bg); color:white; padding:5px 12px; border-radius:20px;">${t.codigo}</span>`).join('');
+                turmasList = turmas.map(t => t.codigo);
+            }
+        } catch(e) { console.error(e); }
+    }
+
+    async function carregarCursos() {
+        try {
+            const res = await fetch('/api/cursos', { credentials: 'include' });
+            const cursos = await res.json();
+            const div = document.getElementById('lista_cursos');
+            if (cursos && cursos.length) {
+                div.innerHTML = cursos.map(c => `<span style="background:var(--btn-admin-bg); color:white; padding:5px 12px; border-radius:20px;">${c.nome}</span>`).join('');
+                cursosList = cursos.map(c => c.nome);
+            }
+        } catch(e) { console.error(e); }
+    }
+
+    // ==================== INICIAR ====================
+    carregarAlunosList();
+    carregarAlunos();
+    carregarTurmas();
+    carregarCursos();
+</script>
+
+{% endblock %}
