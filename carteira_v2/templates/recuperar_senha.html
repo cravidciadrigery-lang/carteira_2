@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Recuperar Senha{% endblock %}
+{% block content %}
+<div style="max-width: 400px; margin: 50px auto;">
+    <div class="card">
+        <h2>🔑 Recuperar Senha</h2>
+    </div>
+    <div class="secao">
+        <form method="POST">
+            <input type="text" name="identificador" placeholder="Email ou número" required>
+            <button type="submit" class="btn" style="width:100%;">Recuperar</button>
+        </form>
+        <a href="/login">◀ Voltar</a>
+    </div>
+</div>
+{% endblock %}

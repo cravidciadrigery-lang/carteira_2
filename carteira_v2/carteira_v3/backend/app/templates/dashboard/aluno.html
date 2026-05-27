@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Minha Carteira{% endblock %}
+{% block content %}
+<div style="max-width: 600px; margin: 0 auto;">
+    <!-- Card de Saldo -->
+    <div class="card fade-in" style="text-align: center;">
+        <h2 id="nome">---</h2>
+        <div id="saldo" style="font-size: 48px; font-weight: bold; margin: 16px 0;">--- €</div>
+        <div id="turma" style="color: var(--gray-500);">---</div>
+        <div id="nivel" style="margin-top: 12px;">---</div>
+    </div>
+    
+    <!-- Ações -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 24px 0;">
+        <button onclick="mostrarHistorico()" class="btn">📋 Histórico</button>
+        <button onclick="mostrarTransferencia()" class="btn btn-primary">💰 Transferir</button>
+        <button onclick="carregarSaldo()" class="btn btn-success">💳 Carregar</button>
+        <button onclick="location.href='/definicoes'" class="btn">⚙️ Definições</button>
+    </div>
+    
+    <!-- IA - Previsão de Gastos -->
+    <div class="card fade-in" id="ia-previsao" style="background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: white;">
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+            <span style="font-size: 28px;">🤖</span>
+            <h3>Análise Inteligente</h3>
+        </div>
+        <div id="previsao-texto">A carregar previsões...</div>
+        <div id="recomendacoes" style="margin-top: 12px; font-size: 14px; opacity: 0.9;"></div>
+    </div>
+    
+    <!-- Ranking -->
+    <div class="card fade-in">
+        <h3>🏆 Ranking (Top 5)</h3>
+        <div id="ranking" style="margin-top: 16px;"></div>
+    </div>
+</div>
+
+<script>
+    let alunoNumero = null;
+    
+    async function carregarDados() {
+        const userRes = await fetch('/api/current_user');
+        const user = await userRes.json();
+        if (user.aluno_numero) {
+            alunoNumero = user.aluno_numero;
+            const alunoRes = await fetch(`/api/aluno/${alunoNumero}`);
+            const aluno = await alunoRes.json();
+            if (aluno.success) {
+                document.getElementById('nome').innerText = aluno.nome;
+                document.getElementById('saldo').innerHTML = aluno.saldo.toFixed(2) + ' €';
+                document.getElementById('turma').innerHTML = `Turma: ${aluno.turma}`;
+                document.getElementById('nivel').innerHTML = `${aluno.nivel_nome} (${aluno.xp} XP)`;
+            }
+        }
+    }
+    
+    async function carregarIASugestoes() {
+        try {
+            const previsaoRes = await fetch('/api/ia/previsao');
+            const previsao = await previsaoRes.json();
+            if (previsao.disponivel !== false) {
+                document.getElementById('previsao-texto').innerHTML = `
+                    📊 ${previsao.mensagem}
+                    <div style="margin-top: 8px; font-size: 14px;">💰 Gasto médio: ${previsao.media_diaria || 0}€/dia</div>
+                `;
+            }
+            
+            const recomendacoesRes = await fetch('/api/ia/recomendacoes');
+            const recomendacoes = await recomendacoesRes.json();
+            if (recomendacoes && recomendacoes.length > 0) {
+                document.getElementById('recomendacoes').innerHTML = recomendacoes.map(r => 
+                    `<div style="margin-top: 8px;">${r.titulo}</div>`
+                ).join('');
+            }
+        } catch(e) {
+            console.error('Erro ao carregar IA:', e);
+        }
+    }
+    
+    async function carregarRanking() {
+        const res = await fetch('/api/ranking');
+        const ranking = await res.json();
+        document.getElementById('ranking').innerHTML = ranking.slice(0,5).map((r,i) => 
+            `<div style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--gray-200);">
+                <span><strong>${i+1}.</strong> ${r.nome}</span>
+                <span>${r.xp} XP</span>
+            </div>`
+        ).join('');
+    }
+    
+    async function mostrarHistorico() {
+        const res = await fetch(`/api/historico/${alunoNumero}`);
+        const hist = await res.json();
+        let html = '<div class="card fade-in" style="position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:1000; max-width:400px; width:90%;"><h3>📋 Histórico</h3>';
+        if (!hist.length) html += '<p>Sem compras registadas</p>';
+        else html += hist.map(t => `<div><strong>${t.descricao}</strong> - ${t.valor}€<br><small>${new Date(t.data).toLocaleDateString()}</small></div><hr>`).join('');
+        html += '<button onclick="fecharHistorico()" class="btn" style="margin-top:16px;">Fechar</button></div>';
+        document.getElementById('historico_section').innerHTML = html;
+        document.getElementById('historico_section').style.display = 'flex';
+    }
+    
+    function fecharHistorico() {
+        document.getElementById('historico_section').style.display = 'none';
+    }
+    
+    function mostrarTransferencia() {
+        const destino = prompt('Número do amigo:');
+        if (!destino) return;
+        const valor = prompt('Valor (€):');
+        if (!valor) return;
+        transferir(destino, parseFloat(valor));
+    }
+    
+    async function transferir(destino, valor) {
+        const res = await fetch('/api/transferir', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ origem: alunoNumero, destino, valor })
+        });
+        const data = await res.json();
+        alert(data.success ? data.mensagem : 'Erro: ' + data.erro);
+        if (data.success) carregarDados();
+    }
+    
+    async function carregarSaldo() {
+        const valor = prompt('Valor a carregar (€):');
+        if (!valor) return;
+        const res = await fetch('/api/carregar', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ numero: alunoNumero, valor: parseFloat(valor) })
+        });
+        const data = await res.json();
+        alert(data.success ? `✅ Carregado ${valor}€!` : 'Erro: ' + data.erro);
+        if (data.success) carregarDados();
+    }
+    
+    carregarDados();
+    carregarRanking();
+    carregarIASugestoes();
+</script>
+
+<div id="historico_section" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); align-items:center; justify-content:center; z-index:1000;"></div>
+{% endblock %}

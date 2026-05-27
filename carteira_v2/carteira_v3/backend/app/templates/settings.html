@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Definições{% endblock %}
+{% block content %}
+<div style="max-width: 500px; margin: 0 auto;">
+    <div class="card fade-in">
+        <h2>⚙️ Definições</h2>
+        <p style="color: var(--gray-500);">Personaliza a tua experiência</p>
+    </div>
+    
+    <div class="card fade-in">
+        <h3>🔐 Alterar Senha</h3>
+        <div class="input-group">
+            <input type="password" id="senha_atual" class="input-field" placeholder="Senha atual">
+        </div>
+        <div class="input-group">
+            <input type="password" id="nova_senha" class="input-field" placeholder="Nova senha">
+        </div>
+        <button onclick="alterarSenha()" class="btn btn-primary" style="width: 100%;">Alterar Senha</button>
+    </div>
+    
+    <div class="card fade-in">
+        <h3>🎨 Aparência</h3>
+        <button id="darkModeBtn" class="btn">🌙 Ativar Modo Escuro</button>
+    </div>
+    
+    <a href="{{ url_for('pages.aluno_dashboard') }}">
+        <button class="btn" style="width: 100%; margin-top: 16px;">◀ Voltar</button>
+    </a>
+</div>
+
+<script>
+    async function alterarSenha() {
+        const senha_atual = document.getElementById('senha_atual').value;
+        const nova_senha = document.getElementById('nova_senha').value;
+        if (!senha_atual || !nova_senha) return alert('Preenche todos os campos');
+        const res = await fetch('/api/alterar_senha', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ senha_atual, nova_senha })
+        });
+        const data = await res.json();
+        alert(data.success ? data.mensagem : data.erro);
+        if (data.success) {
+            document.getElementById('senha_atual').value = '';
+            document.getElementById('nova_senha').value = '';
+        }
+    }
+    
+    document.getElementById('darkModeBtn').addEventListener('click', () => {
+        document.body.classList.toggle('dark');
+        const isDark = document.body.classList.contains('dark');
+        document.cookie = `theme=${isDark ? 'dark' : 'light'}; path=/`;
+    });
+</script>
+{% endblock %}

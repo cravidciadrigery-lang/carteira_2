@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Login{% endblock %}
+{% block content %}
+<div style="max-width: 400px; margin: 0 auto;">
+    <div class="card fade-in">
+        <h2 style="margin-bottom: 8px;">🔐 Entrar</h2>
+        <p style="color: var(--gray-500); margin-bottom: 24px;">Aceda à sua carteira digital</p>
+        
+        <form method="POST">
+            <div class="input-group">
+                <label class="input-label">Email ou número de aluno</label>
+                <input type="text" name="email" class="input-field" placeholder="ex: a4733" required>
+            </div>
+            <div class="input-group">
+                <label class="input-label">Senha</label>
+                <input type="password" name="senha" class="input-field" placeholder="********" required>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Entrar</button>
+        </form>
+        
+        <div style="margin-top: 24px; text-align: center;">
+            <a href="{{ url_for('auth.recuperar_senha') }}" style="color: var(--primary);">Esqueci a senha</a>
+        </div>
+        
+        <hr style="margin: 24px 0;">
+        
+        <div style="background: var(--gray-100); padding: 16px; border-radius: var(--radius-lg);">
+            <p style="font-size: 14px; margin-bottom: 8px;"><strong>📋 Credenciais para teste:</strong></p>
+            <p style="font-size: 14px;">👨‍🎓 Aluno: a4733 / a4733</p>
+            <p style="font-size: 14px;">🍽️ Admin: admin@epc.pt / admin123</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

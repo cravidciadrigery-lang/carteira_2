@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Admin - Cantina{% endblock %}
+{% block content %}
+<div style="max-width: 800px; margin: 0 auto;">
+    <div class="card">
+        <h2>🍽️ Cantina - Admin</h2>
+    </div>
+    
+    <div class="secao">
+        <h3>📋 Todos os Alunos</h3>
+        <div id="lista-alunos"></div>
+    </div>
+</div>
+
+<script>
+    async function carregarAlunos() {
+        const res = await fetch('/api/todos_alunos');
+        const alunos = await res.json();
+        let html = '<table style="width:100%"><tr><th>Número</th><th>Nome</th><th>Saldo</th></tr>';
+        alunos.forEach(a => {
+            html += `<tr><td>${a.numero}</td><td>${a.nome}</td><td>${a.saldo.toFixed(2)}€</td></tr>`;
+        });
+        html += '</table>';
+        document.getElementById('lista-alunos').innerHTML = html;
+    }
+    carregarAlunos();
+</script>
+{% endblock %}

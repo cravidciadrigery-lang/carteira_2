@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Recuperar Senha{% endblock %}
+{% block content %}
+<div style="max-width: 400px; margin: 0 auto;">
+    <div class="card fade-in">
+        <h2>🔑 Recuperar Senha</h2>
+        <p style="color: var(--gray-500); margin-bottom: 24px;">Digite o teu email ou número de aluno</p>
+        
+        <form method="POST">
+            <div class="input-group">
+                <label class="input-label">Email ou número</label>
+                <input type="text" name="identificador" class="input-field" placeholder="ex: a4733" required>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Recuperar</button>
+        </form>
+        
+        <div style="margin-top: 24px; text-align: center;">
+            <a href="{{ url_for('auth.login') }}">◀ Voltar ao login</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

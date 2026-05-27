@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Login{% endblock %}
+{% block content %}
+<div style="max-width: 400px; margin: 50px auto;">
+    <div class="card">
+        <h2>🔐 Entrar</h2>
+    </div>
+    <div class="secao">
+        <form method="POST">
+            <input type="text" name="email" placeholder="Email ou número (ex: a4733)" required>
+            <input type="password" name="senha" placeholder="Senha" required>
+            <button type="submit" class="btn" style="width:100%;">Entrar</button>
+        </form>
+        <hr>
+        <p>Teste: a4733 / a4733 | admin@epc.pt / admin123</p>
+        <a href="/recuperar_senha">Esqueci a senha</a>
+    </div>
+</div>
+{% endblock %}

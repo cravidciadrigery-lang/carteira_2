@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Minha Carteira{% endblock %}
+{% block content %}
+<div style="max-width: 600px; margin: 0 auto;">
+    <div class="card">
+        <h2 id="nome">---</h2>
+        <div id="saldo" style="font-size: 48px;">--- €</div>
+        <div>Turma: <span id="turma">---</span></div>
+        <div id="nivel">---</div>
+    </div>
+    <div style="display: flex; gap: 10px; margin: 20px 0;">
+        <button onclick="mostrarHistorico()" class="btn">📋 Histórico</button>
+        <button onclick="mostrarTransferencia()" class="btn">💰 Transferir</button>
+        <button onclick="carregarSaldo()" class="btn">💳 Carregar</button>
+    </div>
+    <div class="secao">
+        <h3>🏆 Ranking</h3>
+        <div id="ranking"></div>
+    </div>
+</div>
+
+<script>
+    let alunoNumero = null;
+
+    async function carregarDados() {
+        const userRes = await fetch('/api/current_user');
+        const user = await userRes.json();
+        if (user.aluno_numero) {
+            alunoNumero = user.aluno_numero;
+            const alunoRes = await fetch(`/api/aluno/${alunoNumero}`);
+            const aluno = await alunoRes.json();
+            if (aluno.success) {
+                document.getElementById('nome').innerText = aluno.nome;
+                document.getElementById('saldo').innerHTML = aluno.saldo.toFixed(2) + ' €';
+                document.getElementById('turma').innerHTML = aluno.turma;
+                document.getElementById('nivel').innerHTML = aluno.nivel_nome + ' (' + aluno.xp + ' XP)';
+            }
+        }
+    }
+
+    async function carregarRanking() {
+        const res = await fetch('/api/ranking');
+        const ranking = await res.json();
+        document.getElementById('ranking').innerHTML = ranking.slice(0,5).map((r,i) => `<div>${i+1}. ${r.nome} - ${r.xp} XP</div>`).join('');
+    }
+
+    async function mostrarHistorico() {
+        const res = await fetch(`/api/historico/${alunoNumero}`);
+        const hist = await res.json();
+        let html = '<div class="secao"><h3>📋 Histórico</h3>';
+        if (!hist.length) html += '<p>Sem compras</p>';
+        else html += hist.map(t => `<div>${t.descricao} - ${t.valor}€<br><small>${new Date(t.data).toLocaleDateString()}</small></div><hr>`).join('');
+        html += '<button onclick="fecharHistorico()" class="btn">Fechar</button></div>';
+        document.getElementById('historico_section').innerHTML = html;
+        document.getElementById('historico_section').style.display = 'block';
+    }
+
+    function fecharHistorico() { document.getElementById('historico_section').style.display = 'none'; }
+
+    function mostrarTransferencia() {
+        const destino = prompt('Número do amigo:');
+        if (!destino) return;
+        const valor = prompt('Valor (€):');
+        if (!valor) return;
+        transferir(destino, parseFloat(valor));
+    }
+
+    async function transferir(destino, valor) {
+        const res = await fetch('/api/transferir', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ origem: alunoNumero, destino, valor })
+        });
+        const data = await res.json();
+        alert(data.success ? data.mensagem : 'Erro: ' + data.erro);
+        if (data.success) carregarDados();
+    }
+
+    async function carregarSaldo() {
+        const valor = prompt('Valor a carregar (€):');
+        if (!valor) return;
+        const res = await fetch('/api/carregar', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ numero: alunoNumero, valor: parseFloat(valor) })
+        });
+        const data = await res.json();
+        alert(data.success ? `✅ Carregado ${valor}€!` : 'Erro: ' + data.erro);
+        if (data.success) carregarDados();
+    }
+
+    carregarDados();
+    carregarRanking();
+</script>
+
+<div id="historico_section" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:white; border-radius:15px; width:90%; max-width:400px; z-index:1000;"></div>
+{% endblock %}
